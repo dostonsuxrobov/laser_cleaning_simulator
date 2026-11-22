@@ -1,0 +1,473 @@
+{
+  "room_half_size": [
+    7.0,
+    7.0,
+    5.0
+  ],
+  "gear_ratio": 2.5,
+  "parts": {
+    "big_gear": {
+      "label": "Big Gear",
+      "origin": [
+        -1.2,
+        2.95,
+        -1.5
+      ],
+      "area": 22.93,
+      "zones": [
+        [
+          [
+            1,
+            0,
+            0
+          ],
+          "Upper Teeth"
+        ],
+        [
+          [
+            0,
+            1,
+            0
+          ],
+          "Front Teeth"
+        ],
+        [
+          [
+            0,
+            0,
+            1
+          ],
+          "Lower Teeth"
+        ],
+        [
+          [
+            1,
+            1,
+            0
+          ],
+          "Back Teeth"
+        ],
+        [
+          [
+            0,
+            1,
+            1
+          ],
+          "Upper Rim"
+        ],
+        [
+          [
+            1,
+            0,
+            1
+          ],
+          "Lower Rim"
+        ],
+        [
+          [
+            1,
+            0.5,
+            0
+          ],
+          "Spoke 1"
+        ],
+        [
+          [
+            0.5,
+            0,
+            1
+          ],
+          "Spoke 2"
+        ],
+        [
+          [
+            0,
+            1,
+            0.5
+          ],
+          "Spoke 3"
+        ],
+        [
+          [
+            1,
+            0,
+            0.5
+          ],
+          "Spoke 4"
+        ],
+        [
+          [
+            0.5,
+            1,
+            0
+          ],
+          "Spoke 5"
+        ],
+        [
+          [
+            0,
+            0.5,
+            1
+          ],
+          "Spoke 6"
+        ],
+        [
+          [
+            1,
+            1,
+            1
+          ],
+          "Hub"
+        ],
+        [
+          [
+            1,
+            0.5,
+            1
+          ],
+          "Axle (Stand End)"
+        ],
+        [
+          [
+            0.5,
+            1,
+            1
+          ],
+          "Axle (Middle)"
+        ],
+        [
+          [
+            1,
+            1,
+            0.5
+          ],
+          "Axle (Boiler End)"
+        ]
+      ]
+    },
+    "drive_gear": {
+      "label": "Drive Gear",
+      "origin": [
+        -1.2,
+        1.65246,
+        -0.20246
+      ],
+      "area": 5.13,
+      "zones": [
+        [
+          [
+            1,
+            0,
+            0
+          ],
+          "Upper Drive Teeth"
+        ],
+        [
+          [
+            0,
+            1,
+            0
+          ],
+          "Lower Drive Teeth"
+        ],
+        [
+          [
+            0,
+            0,
+            1
+          ],
+          "Drive Hub (Stand Side)"
+        ],
+        [
+          [
+            1,
+            1,
+            0
+          ],
+          "Drive Hub (Boiler Side)"
+        ],
+        [
+          [
+            0,
+            1,
+            1
+          ],
+          "Drive Shaft"
+        ]
+      ]
+    },
+    "supports": {
+      "label": "Supports",
+      "origin": [
+        0.0,
+        0.0,
+        -0.0
+      ],
+      "area": 17.74,
+      "zones": [
+        [
+          [
+            1,
+            0,
+            0
+          ],
+          "Stand Front"
+        ],
+        [
+          [
+            0,
+            1,
+            0
+          ],
+          "Stand Back"
+        ],
+        [
+          [
+            0,
+            0,
+            1
+          ],
+          "Stand Outer Side"
+        ],
+        [
+          [
+            1,
+            1,
+            0
+          ],
+          "Stand Gear Side"
+        ],
+        [
+          [
+            0,
+            1,
+            1
+          ],
+          "Stand Base Plate"
+        ],
+        [
+          [
+            1,
+            0,
+            1
+          ],
+          "Axle Bearing"
+        ],
+        [
+          [
+            1,
+            0.5,
+            0
+          ],
+          "Pedestal Front"
+        ],
+        [
+          [
+            0.5,
+            0,
+            1
+          ],
+          "Pedestal Back"
+        ],
+        [
+          [
+            0,
+            1,
+            0.5
+          ],
+          "Pedestal Sides"
+        ],
+        [
+          [
+            1,
+            0,
+            0.5
+          ],
+          "Pedestal Base Plate"
+        ],
+        [
+          [
+            0.5,
+            1,
+            0
+          ],
+          "Drive Bearing"
+        ]
+      ]
+    },
+    "boiler": {
+      "label": "Boiler",
+      "origin": [
+        0.0,
+        0.0,
+        -0.0
+      ],
+      "area": 33.38,
+      "zones": [
+        [
+          [
+            1,
+            0,
+            0
+          ],
+          "Boiler Front"
+        ],
+        [
+          [
+            0,
+            1,
+            0
+          ],
+          "Boiler Back"
+        ],
+        [
+          [
+            0,
+            0,
+            1
+          ],
+          "Boiler Gear Side"
+        ],
+        [
+          [
+            1,
+            1,
+            0
+          ],
+          "Boiler Far Side"
+        ],
+        [
+          [
+            0,
+            1,
+            1
+          ],
+          "Dome Front"
+        ],
+        [
+          [
+            1,
+            0,
+            1
+          ],
+          "Dome Back"
+        ],
+        [
+          [
+            1,
+            0.5,
+            0
+          ],
+          "Dome Ends"
+        ],
+        [
+          [
+            0.5,
+            0,
+            1
+          ],
+          "Fire Hatch"
+        ],
+        [
+          [
+            0,
+            1,
+            0.5
+          ],
+          "Smoke Stack"
+        ],
+        [
+          [
+            1,
+            0,
+            0.5
+          ],
+          "Lower Band"
+        ],
+        [
+          [
+            0.5,
+            1,
+            0
+          ],
+          "Upper Band"
+        ],
+        [
+          [
+            0,
+            0.5,
+            1
+          ],
+          "Plinth"
+        ],
+        [
+          [
+            1,
+            1,
+            1
+          ],
+          "Axle Collar"
+        ]
+      ]
+    }
+  },
+  "lamps": [
+    [
+      -2.0,
+      4.45,
+      -4.48
+    ],
+    [
+      2.2,
+      4.45,
+      -4.48
+    ],
+    [
+      6.48,
+      4.45,
+      1.8
+    ],
+    [
+      -6.48,
+      4.45,
+      2.4
+    ],
+    [
+      0.0,
+      4.45,
+      4.48
+    ]
+  ],
+  "status_lamps": [
+    [
+      -2.075,
+      1.5,
+      1.91
+    ],
+    [
+      -2.075,
+      1.5,
+      2.27
+    ],
+    [
+      -2.075,
+      1.5,
+      2.63
+    ],
+    [
+      -2.075,
+      1.5,
+      2.99
+    ]
+  ],
+  "window_center": [
+    -7.0,
+    5.1,
+    -1.0
+  ],
+  "ladder": {
+    "height": 3.9,
+    "base": 0.72,
+    "top": 0.05
+  }
+}

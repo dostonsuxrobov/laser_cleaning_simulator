@@ -9,7 +9,12 @@ var ding_sound: AudioStream
 var fanfare_sound: AudioStream
 var contact_sound: AudioStream
 
-@export var ding_delay: float = 0.3
+## The ding belongs to the zone's flash, so there is no delay by default.
+@export var ding_delay: float = 0.0
+## Zones that finish in the same instant ring one after the other.
+const DING_GAP_MS: int = 130
+
+var _next_ding_ms: int = 0
 
 var _contact_playing: bool = false
 
@@ -21,6 +26,7 @@ func _ready() -> void:
 
 func _setup_players() -> void:
 	_ding_player.bus = "Master"
+	_ding_player.max_polyphony = 4
 	_fanfare_player.bus = "Master"
 	_contact_player.bus = "Master"
 
@@ -40,9 +46,15 @@ func _load_sounds() -> void:
 
 
 func play_ding() -> void:
-	if ding_sound:
-		var timer := get_tree().create_timer(ding_delay)
-		timer.timeout.connect(_play_ding_now)
+	if not ding_sound:
+		return
+	var now: int = Time.get_ticks_msec()
+	var at: int = maxi(now + int(ding_delay * 1000.0), _next_ding_ms)
+	_next_ding_ms = at + DING_GAP_MS
+	if at <= now:
+		_play_ding_now()
+	else:
+		get_tree().create_timer((at - now) / 1000.0).timeout.connect(_play_ding_now)
 
 
 func _play_ding_now() -> void:

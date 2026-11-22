@@ -60,7 +60,8 @@ func _process(_delta: float) -> void:
 func _boot() -> void:
 	var tree := get_tree()
 	tree.current_scene = null
-	var main: Node = load("res://main.tscn").instantiate()
+	GameSettings.track_best_times = false  # a bot's time is not the player's record
+	var main: Node = load("res://levels/robot_arm.tscn").instantiate()
 	tree.root.add_child(main)
 	tree.current_scene = main
 

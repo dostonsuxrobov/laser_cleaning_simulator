@@ -14,9 +14,11 @@ offset_right = 10.0
 offset_bottom = 10.0
 grow_horizontal = 2
 grow_vertical = 2
+mouse_filter = 2
 script = ExtResource("1_1gxxw")
 
 [node name="Dot" type="ColorRect" parent="."]
 custom_minimum_size = Vector2(4, 4)
 layout_mode = 2
+mouse_filter = 2
 color = Color(1, 1, 1, 0)

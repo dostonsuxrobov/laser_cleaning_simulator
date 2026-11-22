@@ -18,11 +18,23 @@ signal hit_dirty_surface(is_dirty: bool)
 @export_group("Laser Settings")
 @export var spray_range: float = 10.0
 @export_range(0.1, 5.0, 0.1) var laser_intensity: float = 1.0
+## Physics layers that stop the beam. The ladder sits on layer 2, so the
+## laser shines between its rungs.
+@export_flags_3d_physics var beam_mask: int = 1
 
 @export_group("Brush Size")
 @export var brush_radius_min: float = 0.03
 @export var brush_radius_max: float = 0.15
 @export var brush_radius_step: float = 0.015
+
+@export_group("Focus")
+## Cleaning strength of the widest beam. A narrower beam packs the light into
+## a smaller spot and burns hotter: strength rises by this power of
+## (widest radius / radius). 2.0 would keep the cleaned area per second equal
+## at every size; below that the wide beam covers ground faster, the narrow
+## one burns a spot through in a fraction of the time.
+@export var widest_pressure: float = 0.8
+@export_range(0.0, 2.0, 0.05) var focus_exponent: float = 1.5
 
 @export_group("Distance Falloff")
 @export var optimal_distance: float = 2.0
@@ -48,8 +60,14 @@ var _laser_beam: Node3D
 var _laser_impact: Node3D
 var _laser_particles: Node3D
 var _laser_active: bool = false
+# Hands full (carrying the ladder): the mouse buttons and wheel belong to it.
+# The click that sets the ladder down must not fire the laser either, so the
+# left button stays ignored until it is let go.
+var _left_blocked: bool = false
 var _brush_radius: float = 0.075
 var _is_contacting: bool = false
+var _firing: bool = false
+var _dirt_point: Variant = null
 
 var _current_zone_key: String = ""
 var _aimed_cleanable: Node3D = null
@@ -102,6 +120,8 @@ func _exit_tree() -> void:
 
 
 func _input(event: InputEvent) -> void:
+	if _hands_busy():
+		return
 	if event is InputEventMouseButton:
 		if event.button_index == MOUSE_BUTTON_RIGHT and event.pressed:
 			_laser_active = not _laser_active
@@ -111,6 +131,14 @@ func _input(event: InputEvent) -> void:
 
 		elif event.button_index == MOUSE_BUTTON_WHEEL_DOWN and event.pressed:
 			_set_brush_radius(_brush_radius - brush_radius_step)
+
+
+## True while the player carries something (the ladder).
+func _hands_busy() -> bool:
+	for node: Node in get_tree().get_nodes_in_group("ladder"):
+		if node.get("carried") == true:
+			return true
+	return false
 
 
 func _set_brush_radius(radius: float) -> void:
@@ -125,7 +153,14 @@ func _physics_process(delta: float) -> void:
 			return
 
 	var beam: Dictionary = _trace_beam()
-	var firing: bool = _laser_active or Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT)
+	var left_down: bool = Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT)
+	if _hands_busy():
+		_laser_active = false
+		_left_blocked = true
+	elif _left_blocked and not left_down:
+		_left_blocked = false
+	var firing: bool = _laser_active or (left_down and not _left_blocked)
+	_firing = firing
 
 	_update_target(beam)
 	_update_aim(beam, firing)
@@ -135,6 +170,26 @@ func _physics_process(delta: float) -> void:
 	else:
 		_stop_firing(beam)
 
+## The view turns every rendered frame, the physics above runs 60 times a
+## second. On a faster screen the ring and the beam would trail the crosshair,
+## so what the player sees is traced again for every frame. Cleaning itself
+## stays in the physics step.
+func _process(_delta: float) -> void:
+	if not is_instance_valid(_camera):
+		return
+	var beam: Dictionary = _trace_beam()
+	_update_aim(beam, _firing)
+	if _firing:
+		_laser_beam.show_beam(global_position, beam["end"])
+		if beam["cleanable"]:
+			_laser_impact.show_impact(beam["hit"], beam["normal"], _brush_radius)
+
+
+## World position of the dirt under the beam right now, or null when the beam
+## is not on dirt. (The hints use it.)
+func get_dirt_point() -> Variant:
+	return _dirt_point
+
 # =============================================================================
 # BEAM TRACE
 # =============================================================================
@@ -142,6 +197,7 @@ func _physics_process(delta: float) -> void:
 func _cast(space: PhysicsDirectSpaceState3D, from: Vector3, to: Vector3) -> Dictionary:
 	var query := PhysicsRayQueryParameters3D.create(from, to)
 	query.exclude = _exclude
+	query.collision_mask = beam_mask
 	return space.intersect_ray(query)
 
 
@@ -245,11 +301,13 @@ func _update_target(beam: Dictionary) -> void:
 	var cleanable: Node3D = beam["cleanable"]
 	if not cleanable:
 		_clear_target()
+		_dirt_point = null
 		hit_dirty_surface.emit(false)
 		return
 
 	var dirty: bool = _beam_touches_dirt(beam)
 	beam["dirty"] = dirty
+	_dirt_point = beam["hit"] if dirty else null
 
 	var zone_info: Dictionary = {}
 	if cleanable.has_method("get_zone_at_position"):
@@ -292,8 +350,9 @@ func _update_aim(beam: Dictionary, firing: bool) -> void:
 	_aimed_cleanable = cleanable
 
 	if cleanable and cleanable.has_method("set_aim"):
-		var in_range: bool = _calculate_effectiveness(beam["distance"]) > 0.0
-		cleanable.set_aim(beam["point"], beam["dir"], _brush_radius, beam["front"], beam["back"], firing and in_range)
+		# The ring fades with distance the way the laser's power does.
+		var power: float = _calculate_effectiveness(beam["distance"])
+		cleanable.set_aim(beam["point"], beam["dir"], _brush_radius, beam["front"], beam["back"], firing, power)
 
 # =============================================================================
 # FIRING
@@ -362,11 +421,10 @@ func _calculate_effectiveness(distance: float) -> float:
 	return clampf(1.0 - (distance - optimal_distance) / falloff_range, 0.0, 1.0)
 
 
-## Small brush = focused beam (more power per area), large brush = wide and soft.
+## Small brush = focused beam (far more power per area), large brush = wide
+## and soft. See the Focus settings.
 func _get_pressure_multiplier() -> float:
-	var size_range: float = maxf(brush_radius_max - brush_radius_min, 0.0001)
-	var normalized: float = clampf((_brush_radius - brush_radius_min) / size_range, 0.0, 1.0)
-	return lerpf(2.2, 0.8, normalized)
+	return widest_pressure * pow(brush_radius_max / maxf(_brush_radius, 0.001), focus_exponent)
 
 
 func _hide_particles() -> void:

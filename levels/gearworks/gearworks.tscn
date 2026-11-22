@@ -1,0 +1,505 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://player/player.tscn" id="player"]
+[ext_resource type="PackedScene" path="res://ui/crosshair.tscn" id="crosshair"]
+[ext_resource type="PackedScene" path="res://world/ladder/ladder.tscn" id="ladder"]
+[ext_resource type="Script" path="res://ui/progress_ui.gd" id="progress_ui"]
+[ext_resource type="Script" path="res://game_flow.gd" id="game_flow"]
+[ext_resource type="Script" path="res://cleanable/cleanable_mesh.gd" id="cleanable"]
+[ext_resource type="Script" path="res://levels/gearworks/machine.gd" id="machine"]
+[ext_resource type="Script" path="res://world/trimesh_body.gd" id="trimesh_body"]
+[ext_resource type="Shader" path="res://cleanable/dirt.gdshader" id="dirt_shader"]
+[ext_resource type="ArrayMesh" path="res://cleanable/gearworks/big_gear.obj" id="big_gear_mesh"]
+[ext_resource type="Texture2D" path="res://cleanable/gearworks/big_gear_zone.png" id="big_gear_zone"]
+[ext_resource type="Texture2D" path="res://cleanable/gearworks/big_gear_clean.png" id="big_gear_clean"]
+[ext_resource type="Texture2D" path="res://cleanable/gearworks/big_gear_orm.png" id="big_gear_orm"]
+[ext_resource type="Texture2D" path="res://cleanable/gearworks/big_gear_rust.png" id="big_gear_rust"]
+[ext_resource type="Texture2D" path="res://cleanable/gearworks/big_gear_rust_normal.png" id="big_gear_rust_normal"]
+[ext_resource type="ArrayMesh" path="res://cleanable/gearworks/drive_gear.obj" id="drive_gear_mesh"]
+[ext_resource type="Texture2D" path="res://cleanable/gearworks/drive_gear_zone.png" id="drive_gear_zone"]
+[ext_resource type="Texture2D" path="res://cleanable/gearworks/drive_gear_clean.png" id="drive_gear_clean"]
+[ext_resource type="Texture2D" path="res://cleanable/gearworks/drive_gear_orm.png" id="drive_gear_orm"]
+[ext_resource type="Texture2D" path="res://cleanable/gearworks/drive_gear_rust.png" id="drive_gear_rust"]
+[ext_resource type="Texture2D" path="res://cleanable/gearworks/drive_gear_rust_normal.png" id="drive_gear_rust_normal"]
+[ext_resource type="ArrayMesh" path="res://cleanable/gearworks/supports.obj" id="supports_mesh"]
+[ext_resource type="Texture2D" path="res://cleanable/gearworks/supports_zone.png" id="supports_zone"]
+[ext_resource type="Texture2D" path="res://cleanable/gearworks/supports_clean.png" id="supports_clean"]
+[ext_resource type="Texture2D" path="res://cleanable/gearworks/supports_orm.png" id="supports_orm"]
+[ext_resource type="Texture2D" path="res://cleanable/gearworks/supports_rust.png" id="supports_rust"]
+[ext_resource type="Texture2D" path="res://cleanable/gearworks/supports_rust_normal.png" id="supports_rust_normal"]
+[ext_resource type="ArrayMesh" path="res://cleanable/gearworks/boiler.obj" id="boiler_mesh"]
+[ext_resource type="Texture2D" path="res://cleanable/gearworks/boiler_zone.png" id="boiler_zone"]
+[ext_resource type="Texture2D" path="res://cleanable/gearworks/boiler_clean.png" id="boiler_clean"]
+[ext_resource type="Texture2D" path="res://cleanable/gearworks/boiler_orm.png" id="boiler_orm"]
+[ext_resource type="Texture2D" path="res://cleanable/gearworks/boiler_rust.png" id="boiler_rust"]
+[ext_resource type="Texture2D" path="res://cleanable/gearworks/boiler_rust_normal.png" id="boiler_rust_normal"]
+[ext_resource type="ArrayMesh" path="res://world/gearworks/room_floor.obj" id="room_floor"]
+[ext_resource type="ArrayMesh" path="res://world/gearworks/room_brick.obj" id="room_brick"]
+[ext_resource type="ArrayMesh" path="res://world/gearworks/room_ceiling.obj" id="room_ceiling"]
+[ext_resource type="ArrayMesh" path="res://world/gearworks/room_steel.obj" id="room_steel"]
+[ext_resource type="ArrayMesh" path="res://world/gearworks/room_glass.obj" id="room_glass"]
+[ext_resource type="ArrayMesh" path="res://world/gearworks/room_door.obj" id="room_door"]
+[ext_resource type="Texture2D" path="res://cleanable/factory/factory_Brick_Antique_01_baseColor.jpg" id="brick_tex"]
+[ext_resource type="Texture2D" path="res://cleanable/factory/factory_Polished_Concrete_New_baseColor.jpg" id="concrete_tex"]
+
+[sub_resource type="ProceduralSkyMaterial" id="sky_material"]
+sky_top_color = Color(0.3, 0.38, 0.42, 1)
+sky_horizon_color = Color(0.5, 0.47, 0.43, 1)
+ground_bottom_color = Color(0.09, 0.08, 0.07, 1)
+ground_horizon_color = Color(0.4, 0.36, 0.32, 1)
+
+[sub_resource type="Sky" id="sky"]
+sky_material = SubResource("sky_material")
+
+[sub_resource type="Environment" id="environment"]
+background_mode = 2
+sky = SubResource("sky")
+ambient_light_source = 2
+ambient_light_color = Color(0.62, 0.7, 0.78, 1)
+ambient_light_energy = 0.55
+reflected_light_source = 2
+tonemap_mode = 2
+ssao_enabled = true
+glow_enabled = true
+glow_intensity = 0.5
+glow_bloom = 0.04
+volumetric_fog_enabled = true
+volumetric_fog_density = 0.007
+volumetric_fog_albedo = Color(0.55, 0.88, 1, 1)
+volumetric_fog_length = 32.0
+volumetric_fog_ambient_inject = 0.0
+
+[sub_resource type="StandardMaterial3D" id="mat_brick"]
+albedo_color = Color(0.82, 0.66, 0.58, 1)
+albedo_texture = ExtResource("brick_tex")
+roughness = 0.92
+uv1_scale = Vector3(0.3, 0.3, 0.3)
+uv1_triplanar = true
+uv1_world_triplanar = true
+
+[sub_resource type="StandardMaterial3D" id="mat_floor"]
+albedo_color = Color(0.86, 0.85, 0.84, 1)
+albedo_texture = ExtResource("concrete_tex")
+roughness = 0.8
+uv1_scale = Vector3(0.22, 0.22, 0.22)
+uv1_triplanar = true
+uv1_world_triplanar = true
+
+[sub_resource type="StandardMaterial3D" id="mat_ceiling"]
+albedo_color = Color(0.13, 0.115, 0.1, 1)
+roughness = 0.95
+
+[sub_resource type="StandardMaterial3D" id="mat_steel"]
+albedo_color = Color(0.105, 0.125, 0.135, 1)
+metallic = 0.55
+roughness = 0.58
+
+[sub_resource type="StandardMaterial3D" id="mat_door"]
+albedo_color = Color(0.1, 0.24, 0.24, 1)
+roughness = 0.75
+
+[sub_resource type="StandardMaterial3D" id="mat_glass"]
+albedo_color = Color(0.6, 0.85, 0.9, 1)
+emission_enabled = true
+emission = Color(0.55, 0.86, 0.95, 1)
+emission_energy_multiplier = 2.6
+
+[sub_resource type="BoxShape3D" id="floor_shape"]
+size = Vector3(14.6, 1, 10.6)
+
+[sub_resource type="SphereMesh" id="lamp_mesh"]
+radius = 0.055
+height = 0.11
+radial_segments = 16
+rings = 8
+
+[sub_resource type="SphereMesh" id="bulb_mesh"]
+radius = 0.075
+height = 0.15
+radial_segments = 16
+rings = 8
+
+[sub_resource type="ShaderMaterial" id="mat_big_gear"]
+render_priority = 0
+shader = ExtResource("dirt_shader")
+shader_parameter/rust_albedo = ExtResource("big_gear_rust")
+shader_parameter/rust_normal = ExtResource("big_gear_rust_normal")
+shader_parameter/rust_roughness = 0.92
+shader_parameter/metal_albedo = ExtResource("big_gear_clean")
+shader_parameter/metal_roughness = 0.75
+shader_parameter/metal_tint = Color(0.52, 0.44, 0.38, 1)
+shader_parameter/metal_stain = 0.85
+shader_parameter/chrome_albedo = ExtResource("big_gear_clean")
+shader_parameter/chrome_use_orm = true
+shader_parameter/chrome_orm = ExtResource("big_gear_orm")
+
+[sub_resource type="ShaderMaterial" id="mat_drive_gear"]
+render_priority = 0
+shader = ExtResource("dirt_shader")
+shader_parameter/rust_albedo = ExtResource("drive_gear_rust")
+shader_parameter/rust_normal = ExtResource("drive_gear_rust_normal")
+shader_parameter/rust_roughness = 0.92
+shader_parameter/metal_albedo = ExtResource("drive_gear_clean")
+shader_parameter/metal_roughness = 0.75
+shader_parameter/metal_tint = Color(0.52, 0.44, 0.38, 1)
+shader_parameter/metal_stain = 0.85
+shader_parameter/chrome_albedo = ExtResource("drive_gear_clean")
+shader_parameter/chrome_use_orm = true
+shader_parameter/chrome_orm = ExtResource("drive_gear_orm")
+
+[sub_resource type="ShaderMaterial" id="mat_supports"]
+render_priority = 0
+shader = ExtResource("dirt_shader")
+shader_parameter/rust_albedo = ExtResource("supports_rust")
+shader_parameter/rust_normal = ExtResource("supports_rust_normal")
+shader_parameter/rust_roughness = 0.92
+shader_parameter/metal_albedo = ExtResource("supports_clean")
+shader_parameter/metal_roughness = 0.75
+shader_parameter/metal_tint = Color(0.52, 0.44, 0.38, 1)
+shader_parameter/metal_stain = 0.85
+shader_parameter/chrome_albedo = ExtResource("supports_clean")
+shader_parameter/chrome_use_orm = true
+shader_parameter/chrome_orm = ExtResource("supports_orm")
+
+[sub_resource type="ShaderMaterial" id="mat_boiler"]
+render_priority = 0
+shader = ExtResource("dirt_shader")
+shader_parameter/rust_albedo = ExtResource("boiler_rust")
+shader_parameter/rust_normal = ExtResource("boiler_rust_normal")
+shader_parameter/rust_roughness = 0.92
+shader_parameter/metal_albedo = ExtResource("boiler_clean")
+shader_parameter/metal_roughness = 0.75
+shader_parameter/metal_tint = Color(0.52, 0.44, 0.38, 1)
+shader_parameter/metal_stain = 0.85
+shader_parameter/chrome_albedo = ExtResource("boiler_clean")
+shader_parameter/chrome_use_orm = true
+shader_parameter/chrome_orm = ExtResource("boiler_orm")
+
+[node name="Gearworks" type="Node3D"]
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("environment")
+
+[node name="WindowLight" type="SpotLight3D" parent="."]
+transform = Transform3D(0.0906, 0.4107, -0.9073, 0, 0.9111, 0.4124, 0.9959, -0.0374, 0.0825, -6.75, 5.1, -1)
+light_color = Color(1, 0.97, 0.9, 1)
+light_energy = 6.5
+light_volumetric_fog_energy = 4.0
+shadow_enabled = true
+spot_range = 18.0
+spot_attenuation = 0.6
+spot_angle = 30.0
+spot_angle_attenuation = 0.7
+
+[node name="FillLight" type="DirectionalLight3D" parent="."]
+transform = Transform3D(0.7071, -0.4975, 0.5025, 0, 0.7106, 0.7035, -0.7071, -0.4975, 0.5025, 0, 6, 0)
+light_color = Color(1, 0.9, 0.8, 1)
+light_energy = 0.45
+light_volumetric_fog_energy = 0.0
+
+[node name="Floor" type="MeshInstance3D" parent="."]
+mesh = ExtResource("room_floor")
+material_override = SubResource("mat_floor")
+
+[node name="FloorBody" type="StaticBody3D" parent="."]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="FloorBody"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.5, 0)
+shape = SubResource("floor_shape")
+
+[node name="Glass" type="MeshInstance3D" parent="."]
+mesh = ExtResource("room_glass")
+material_override = SubResource("mat_glass")
+cast_shadow = 0
+
+[node name="Room" type="StaticBody3D" parent="."]
+script = ExtResource("trimesh_body")
+
+[node name="Brick" type="MeshInstance3D" parent="Room"]
+mesh = ExtResource("room_brick")
+material_override = SubResource("mat_brick")
+
+[node name="Ceiling" type="MeshInstance3D" parent="Room"]
+mesh = ExtResource("room_ceiling")
+material_override = SubResource("mat_ceiling")
+
+[node name="Steel" type="MeshInstance3D" parent="Room"]
+mesh = ExtResource("room_steel")
+material_override = SubResource("mat_steel")
+
+[node name="Door" type="MeshInstance3D" parent="Room"]
+mesh = ExtResource("room_door")
+material_override = SubResource("mat_door")
+
+[node name="Machine" type="Node3D" parent="."]
+script = ExtResource("machine")
+part_paths = Array[NodePath]([NodePath("BigGear"), NodePath("DriveGear"), NodePath("Supports"), NodePath("Boiler")])
+big_gear_path = NodePath("BigGear")
+drive_gear_path = NodePath("DriveGear")
+gear_ratio = 2.5
+status_lamp_paths = Array[NodePath]([NodePath("../StatusBoard/Lamp1"), NodePath("../StatusBoard/Lamp2"), NodePath("../StatusBoard/Lamp3"), NodePath("../StatusBoard/Lamp4")])
+room_light_paths = Array[NodePath]([NodePath("../Lamps/Light1"), NodePath("../Lamps/Light2"), NodePath("../Lamps/Light3"), NodePath("../Lamps/Light4"), NodePath("../Lamps/Light5")])
+room_bulb_paths = Array[NodePath]([NodePath("../Lamps/Bulb1"), NodePath("../Lamps/Bulb2"), NodePath("../Lamps/Bulb3"), NodePath("../Lamps/Bulb4"), NodePath("../Lamps/Bulb5")])
+fire_light_path = NodePath("FireLight")
+steam_points = PackedVector3Array(4.02, 4.3, -1.5, 2.5, 3.35, -1.5, 3.25, 1.8, -0.5)
+sound_origin = Vector3(0.5, 2.5, -1.5)
+
+[node name="BigGear" type="StaticBody3D" parent="Machine"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.2, 2.95, -1.5)
+script = ExtResource("cleanable")
+part_label = "Big Gear"
+zone_map = ExtResource("big_gear_zone")
+zone_names = {
+Color(1, 0, 0, 1): "Upper Teeth",
+Color(0, 1, 0, 1): "Front Teeth",
+Color(0, 0, 1, 1): "Lower Teeth",
+Color(1, 1, 0, 1): "Back Teeth",
+Color(0, 1, 1, 1): "Upper Rim",
+Color(1, 0, 1, 1): "Lower Rim",
+Color(1, 0.5, 0, 1): "Spoke 1",
+Color(0.5, 0, 1, 1): "Spoke 2",
+Color(0, 1, 0.5, 1): "Spoke 3",
+Color(1, 0, 0.5, 1): "Spoke 4",
+Color(0.5, 1, 0, 1): "Spoke 5",
+Color(0, 0.5, 1, 1): "Spoke 6",
+Color(1, 1, 1, 1): "Hub",
+Color(1, 0.5, 1, 1): "Axle (Stand End)",
+Color(0.5, 1, 1, 1): "Axle (Middle)",
+Color(1, 1, 0.5, 1): "Axle (Boiler End)"
+}
+laser_power = 3.0
+rust_complete_threshold = 0.95
+metal_complete_threshold = 0.95
+
+[node name="Mesh" type="MeshInstance3D" parent="Machine/BigGear"]
+mesh = ExtResource("big_gear_mesh")
+surface_material_override/0 = SubResource("mat_big_gear")
+
+[node name="DriveGear" type="StaticBody3D" parent="Machine"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.2, 1.65246, -0.20246)
+script = ExtResource("cleanable")
+part_label = "Drive Gear"
+zone_map = ExtResource("drive_gear_zone")
+zone_names = {
+Color(1, 0, 0, 1): "Upper Drive Teeth",
+Color(0, 1, 0, 1): "Lower Drive Teeth",
+Color(0, 0, 1, 1): "Drive Hub (Stand Side)",
+Color(1, 1, 0, 1): "Drive Hub (Boiler Side)",
+Color(0, 1, 1, 1): "Drive Shaft"
+}
+laser_power = 3.0
+rust_complete_threshold = 0.95
+metal_complete_threshold = 0.95
+
+[node name="Mesh" type="MeshInstance3D" parent="Machine/DriveGear"]
+mesh = ExtResource("drive_gear_mesh")
+surface_material_override/0 = SubResource("mat_drive_gear")
+
+[node name="Supports" type="StaticBody3D" parent="Machine"]
+script = ExtResource("cleanable")
+part_label = "Supports"
+zone_map = ExtResource("supports_zone")
+zone_names = {
+Color(1, 0, 0, 1): "Stand Front",
+Color(0, 1, 0, 1): "Stand Back",
+Color(0, 0, 1, 1): "Stand Outer Side",
+Color(1, 1, 0, 1): "Stand Gear Side",
+Color(0, 1, 1, 1): "Stand Base Plate",
+Color(1, 0, 1, 1): "Axle Bearing",
+Color(1, 0.5, 0, 1): "Pedestal Front",
+Color(0.5, 0, 1, 1): "Pedestal Back",
+Color(0, 1, 0.5, 1): "Pedestal Sides",
+Color(1, 0, 0.5, 1): "Pedestal Base Plate",
+Color(0.5, 1, 0, 1): "Drive Bearing"
+}
+laser_power = 3.0
+rust_complete_threshold = 0.95
+metal_complete_threshold = 0.95
+
+[node name="Mesh" type="MeshInstance3D" parent="Machine/Supports"]
+mesh = ExtResource("supports_mesh")
+surface_material_override/0 = SubResource("mat_supports")
+
+[node name="Boiler" type="StaticBody3D" parent="Machine"]
+script = ExtResource("cleanable")
+part_label = "Boiler"
+zone_map = ExtResource("boiler_zone")
+zone_names = {
+Color(1, 0, 0, 1): "Boiler Front",
+Color(0, 1, 0, 1): "Boiler Back",
+Color(0, 0, 1, 1): "Boiler Gear Side",
+Color(1, 1, 0, 1): "Boiler Far Side",
+Color(0, 1, 1, 1): "Dome Front",
+Color(1, 0, 1, 1): "Dome Back",
+Color(1, 0.5, 0, 1): "Dome Ends",
+Color(0.5, 0, 1, 1): "Fire Hatch",
+Color(0, 1, 0.5, 1): "Smoke Stack",
+Color(1, 0, 0.5, 1): "Lower Band",
+Color(0.5, 1, 0, 1): "Upper Band",
+Color(0, 0.5, 1, 1): "Plinth",
+Color(1, 1, 1, 1): "Axle Collar"
+}
+laser_power = 3.0
+rust_complete_threshold = 0.95
+metal_complete_threshold = 0.95
+
+[node name="Mesh" type="MeshInstance3D" parent="Machine/Boiler"]
+mesh = ExtResource("boiler_mesh")
+surface_material_override/0 = SubResource("mat_boiler")
+
+[node name="FireLight" type="OmniLight3D" parent="Machine"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.7, 1, -0.15)
+light_color = Color(1, 0.5, 0.18, 1)
+light_energy = 0.0
+light_volumetric_fog_energy = 0.3
+omni_range = 5.0
+
+[node name="StatusBoard" type="Node3D" parent="."]
+
+[node name="Title" type="Label3D" parent="StatusBoard"]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -2.04, 1.655, 2.45)
+pixel_size = 0.0007
+modulate = Color(0.95, 0.85, 0.6, 1)
+text = "MACHINE STATUS"
+font_size = 84
+outline_size = 10
+
+[node name="Lamp1" type="MeshInstance3D" parent="StatusBoard"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.075, 1.5, 1.91)
+mesh = SubResource("lamp_mesh")
+
+[node name="Label1" type="Label3D" parent="StatusBoard"]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -2.04, 1.33, 1.91)
+pixel_size = 0.0007
+text = "BIG GEAR"
+font_size = 62
+outline_size = 10
+
+[node name="Lamp2" type="MeshInstance3D" parent="StatusBoard"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.075, 1.5, 2.27)
+mesh = SubResource("lamp_mesh")
+
+[node name="Label2" type="Label3D" parent="StatusBoard"]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -2.04, 1.33, 2.27)
+pixel_size = 0.0007
+text = "DRIVE GEAR"
+font_size = 62
+outline_size = 10
+
+[node name="Lamp3" type="MeshInstance3D" parent="StatusBoard"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.075, 1.5, 2.63)
+mesh = SubResource("lamp_mesh")
+
+[node name="Label3" type="Label3D" parent="StatusBoard"]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -2.04, 1.33, 2.63)
+pixel_size = 0.0007
+text = "SUPPORTS"
+font_size = 62
+outline_size = 10
+
+[node name="Lamp4" type="MeshInstance3D" parent="StatusBoard"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.075, 1.5, 2.99)
+mesh = SubResource("lamp_mesh")
+
+[node name="Label4" type="Label3D" parent="StatusBoard"]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -2.04, 1.33, 2.99)
+pixel_size = 0.0007
+text = "BOILER"
+font_size = 62
+outline_size = 10
+
+[node name="Lamps" type="Node3D" parent="."]
+
+[node name="Bulb1" type="MeshInstance3D" parent="Lamps"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2, 4.45, -4.48)
+mesh = SubResource("bulb_mesh")
+cast_shadow = 0
+
+[node name="Light1" type="OmniLight3D" parent="Lamps"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2, 4.3, -4.4)
+light_color = Color(1, 0.8, 0.55, 1)
+light_energy = 0.0
+light_volumetric_fog_energy = 0.15
+shadow_enabled = true
+omni_range = 11.0
+
+[node name="Bulb2" type="MeshInstance3D" parent="Lamps"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.2, 4.45, -4.48)
+mesh = SubResource("bulb_mesh")
+cast_shadow = 0
+
+[node name="Light2" type="OmniLight3D" parent="Lamps"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.2, 4.3, -4.4)
+light_color = Color(1, 0.8, 0.55, 1)
+light_energy = 0.0
+light_volumetric_fog_energy = 0.15
+omni_range = 11.0
+
+[node name="Bulb3" type="MeshInstance3D" parent="Lamps"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.48, 4.45, 1.8)
+mesh = SubResource("bulb_mesh")
+cast_shadow = 0
+
+[node name="Light3" type="OmniLight3D" parent="Lamps"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.4, 4.3, 1.8)
+light_color = Color(1, 0.8, 0.55, 1)
+light_energy = 0.0
+light_volumetric_fog_energy = 0.15
+omni_range = 11.0
+
+[node name="Bulb4" type="MeshInstance3D" parent="Lamps"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6.48, 4.45, 2.4)
+mesh = SubResource("bulb_mesh")
+cast_shadow = 0
+
+[node name="Light4" type="OmniLight3D" parent="Lamps"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6.4, 4.3, 2.4)
+light_color = Color(1, 0.8, 0.55, 1)
+light_energy = 0.0
+light_volumetric_fog_energy = 0.15
+omni_range = 11.0
+
+[node name="Bulb5" type="MeshInstance3D" parent="Lamps"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 4.45, 4.48)
+mesh = SubResource("bulb_mesh")
+cast_shadow = 0
+
+[node name="Light5" type="OmniLight3D" parent="Lamps"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 4.3, 4.4)
+light_color = Color(1, 0.8, 0.55, 1)
+light_energy = 0.0
+light_volumetric_fog_energy = 0.15
+shadow_enabled = true
+omni_range = 11.0
+
+[node name="Ladder" parent="." instance=ExtResource("ladder")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -5.6, 0, 1.1)
+
+[node name="Player" parent="." instance=ExtResource("player")]
+transform = Transform3D(0.7071, 0, -0.7071, 0, 1, 0, 0.7071, 0, 0.7071, -4.6, 1, 3.4)
+
+[node name="Crosshair" parent="." instance=ExtResource("crosshair")]
+
+[node name="ProgressUI" type="CanvasLayer" parent="."]
+script = ExtResource("progress_ui")
+
+[node name="GameFlow" type="Node" parent="."]
+script = ExtResource("game_flow")
+job_name = "Gearworks"
+finale_time = 9.0
+replay_focus_path = NodePath("../ReplayFocus")
+
+[node name="ReplayFocus" type="Marker3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.6, 2.3, -1.5)
+
+[node name="front_left" type="Marker3D" parent="." groups=["replay_camera_point"]]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.6, 4.4, 3.6)
+
+[node name="front_right" type="Marker3D" parent="." groups=["replay_camera_point"]]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6, 4.4, 3.6)
+
+[node name="back_left" type="Marker3D" parent="." groups=["replay_camera_point"]]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.6, 4.6, -4.4)
+
+[node name="back_right" type="Marker3D" parent="." groups=["replay_camera_point"]]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6, 4.6, -4.4)

@@ -1,0 +1,28 @@
+[gd_scene load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://world/ladder/ladder.gd" id="1_script"]
+[ext_resource type="ArrayMesh" path="res://world/ladder/ladder_frame.obj" id="2_frame"]
+[ext_resource type="ArrayMesh" path="res://world/ladder/ladder_steps.obj" id="3_steps"]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_frame"]
+albedo_color = Color(0.93, 0.6, 0.07, 1)
+metallic = 0.1
+roughness = 0.5
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_steps"]
+albedo_color = Color(0.2, 0.2, 0.22, 1)
+metallic = 0.7
+roughness = 0.45
+
+[node name="Ladder" type="StaticBody3D"]
+collision_layer = 2
+collision_mask = 0
+script = ExtResource("1_script")
+
+[node name="Frame" type="MeshInstance3D" parent="."]
+mesh = ExtResource("2_frame")
+material_override = SubResource("StandardMaterial3D_frame")
+
+[node name="Steps" type="MeshInstance3D" parent="."]
+mesh = ExtResource("3_steps")
+material_override = SubResource("StandardMaterial3D_steps")

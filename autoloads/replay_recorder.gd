@@ -54,6 +54,8 @@ func _setup_viewport() -> void:
 
 	_camera = Camera3D.new()
 	_camera.fov = camera_fov
+	# The timelapse shows the parts as they are, never the dirt-vision look.
+	_camera.cull_mask &= ~DirtVision.GAME_ONLY_LAYER
 	_viewport.add_child(_camera)
 
 	print("Replay viewport ready (%dx%d)" % [record_resolution.x, record_resolution.y])

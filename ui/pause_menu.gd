@@ -1,12 +1,15 @@
 extends CanvasLayer
-## Pause menu - shows zone progress, overall progress, and actions.
-## When overall > 97%, ESC triggers win instead.
+## Pause menu - shows what is left to clean, overall progress, settings and
+## actions. ESC always opens it. Once the job is nearly done it also offers
+## "Finish job", for the player who cannot find the last specks.
 
+## Overall progress from which the job may be finished by hand.
 const WIN_THRESHOLD: float = 0.97
+## Above the HUD and every prompt.
+const MENU_LAYER: int = 20
 
 var _is_open: bool = false
 var _is_finished: bool = false
-var _cleanable: Node3D
 
 var _overlay: ColorRect
 var _panel: PanelContainer
@@ -16,6 +19,7 @@ var _overall_label: Label
 
 const BAR_WIDTH: float = 280.0
 const BAR_HEIGHT: float = 8.0
+const ZONE_ROW_HEIGHT: float = 30.0
 const BAR_BG: Color = Color(0.2, 0.2, 0.2, 1.0)
 const BAR_FILL: Color = Color(1.0, 1.0, 1.0, 0.9)
 const BAR_COMPLETE: Color = Color(0.3, 1.0, 0.3, 1.0)
@@ -23,7 +27,7 @@ const BAR_COMPLETE: Color = Color(0.3, 1.0, 0.3, 1.0)
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
-	_find_cleanable()
+	layer = MENU_LAYER
 	GameManager.job_completed.connect(_on_job_completed)
 
 
@@ -31,18 +35,6 @@ func _on_job_completed(_stats: Dictionary) -> void:
 	_is_finished = true
 	if _is_open:
 		_close()
-
-
-func _find_cleanable() -> void:
-	await get_tree().process_frame
-	if not is_inside_tree():
-		return  # scene was restarted while waiting
-	await get_tree().process_frame
-	if not is_inside_tree():
-		return
-	var cleanables: Array[Node] = get_tree().get_nodes_in_group("cleanable")
-	if cleanables.size() > 0:
-		_cleanable = cleanables[0] as Node3D
 
 
 func _input(event: InputEvent) -> void:
@@ -53,22 +45,8 @@ func _input(event: InputEvent) -> void:
 		if _is_open:
 			_close()
 		else:
-			_try_open()
+			_open()
 		get_viewport().set_input_as_handled()
-
-
-func _try_open() -> void:
-	# Check win condition
-	var progress: float = 0.0
-	if _cleanable and _cleanable.has_method("get_total_progress"):
-		progress = _cleanable.get_total_progress()
-	
-	if progress >= WIN_THRESHOLD:
-		# Win! Trigger end screen directly
-		GameManager.complete_job()
-		return
-	
-	_open()
 
 
 func _open() -> void:
@@ -137,12 +115,24 @@ func _build_ui() -> void:
 	sep.add_theme_constant_override("separation", 8)
 	vbox.add_child(sep)
 	
-	# Zone progress list
+	# Zone progress list (scrolls when a job has many zones)
 	_zone_list = VBoxContainer.new()
 	_zone_list.add_theme_constant_override("separation", 10)
-	vbox.add_child(_zone_list)
+	_zone_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	
-	_populate_zones()
+	var row_count: int = _populate_zones()
+	var view_height: float = get_viewport().get_visible_rect().size.y
+	var list_height: float = row_count * ZONE_ROW_HEIGHT
+	var can_finish: bool = GameManager.get_total_progress() >= WIN_THRESHOLD
+	var max_height: float = maxf(view_height - (486.0 if can_finish else 430.0), 90.0)
+	if list_height > max_height:
+		var scroll := ScrollContainer.new()
+		scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+		scroll.custom_minimum_size = Vector2(0, max_height)
+		scroll.add_child(_zone_list)
+		vbox.add_child(scroll)
+	else:
+		vbox.add_child(_zone_list)
 	
 	# Separator before overall
 	var sep2 := HSeparator.new()
@@ -174,6 +164,12 @@ func _build_ui() -> void:
 	spacer.custom_minimum_size = Vector2(0, 8)
 	vbox.add_child(spacer)
 	
+	# Nearly done: the job may be finished by hand
+	if can_finish:
+		var finish: Button = _create_button("FINISH JOB", _on_finish, Color(0.12, 0.34, 0.16))
+		finish.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		vbox.add_child(finish)
+
 	# Buttons
 	var btn_box := HBoxContainer.new()
 	btn_box.add_theme_constant_override("separation", 12)
@@ -182,22 +178,66 @@ func _build_ui() -> void:
 	
 	btn_box.add_child(_create_button("CONTINUE", _on_continue, Color(0.2, 0.2, 0.2)))
 	btn_box.add_child(_create_button("RESTART", _on_restart, Color(0.15, 0.15, 0.15)))
+	btn_box.add_child(_create_button("LEVELS", _on_levels, Color(0.15, 0.15, 0.15)))
 	btn_box.add_child(_create_button("QUIT", _on_quit, Color(0.15, 0.15, 0.15)))
-	
+
 	# Update bars with real data
 	_update_progress()
 
 
-func _populate_zones() -> void:
-	if not _cleanable or not _cleanable.has_method("get_zones_state"):
-		return
+## Lists what is left to do: per part a line "name   done / all", and under it
+## only the zones that are not finished yet. (A job with a single part and
+## nothing finished yet simply lists its zones.) Returns the number of rows.
+func _populate_zones() -> int:
+	var rows: int = 0
+	var parts: Array[Node3D] = GameManager.get_parts()
 	
-	var zones: Dictionary = _cleanable.get_zones_state()
-	
-	for zone_key: String in zones:
-		var zone: Dictionary = zones[zone_key]
-		var row: Control = _create_progress_row(zone["name"], zone["progress"], false, zone["completed"])
-		_zone_list.add_child(row)
+	for part: Node3D in parts:
+		if not part.has_method("get_zones_state"):
+			continue
+		var zones: Dictionary = part.get_zones_state()
+		var done: int = 0
+		for zone_key: String in zones:
+			if zones[zone_key]["completed"]:
+				done += 1
+
+		if parts.size() > 1 or done > 0:
+			var part_name: String = part.get_part_label() if part.has_method("get_part_label") else String(part.name)
+			_zone_list.add_child(_create_part_header(part_name.to_upper(), done, zones.size()))
+			rows += 1
+		
+		for zone_key: String in zones:
+			var zone: Dictionary = zones[zone_key]
+			if zone["completed"]:
+				continue
+			var row: Control = _create_progress_row(zone["name"], zone["progress"], false, false)
+			_zone_list.add_child(row)
+			rows += 1
+	return rows
+
+
+## "BIG GEAR                3 / 16", green once the whole part is done.
+func _create_part_header(part_name: String, done: int, total: int) -> HBoxContainer:
+	var color: Color = BAR_COMPLETE if done >= total else Color(1.0, 0.75, 0.35)
+	var row := HBoxContainer.new()
+
+	var header := Label.new()
+	header.text = part_name
+	header.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	header.add_theme_font_size_override("font_size", 12)
+	header.add_theme_color_override("font_color", color)
+	row.add_child(header)
+
+	var count := Label.new()
+	count.text = "%d / %d" % [done, total]
+	count.add_theme_font_size_override("font_size", 12)
+	count.add_theme_color_override("font_color", color)
+	row.add_child(count)
+	# Keeps the count clear of the list's scroll bar.
+	var gap := Control.new()
+	gap.custom_minimum_size = Vector2(14, 0)
+	row.add_child(gap)
+	return row
 
 
 func _create_progress_row(label_text: String, progress: float, is_overall: bool, completed: bool = false) -> HBoxContainer:
@@ -299,10 +339,7 @@ func _create_slider_row(label_text: String, min_value: float, max_value: float, 
 
 
 func _update_progress() -> void:
-	if not _cleanable or not _cleanable.has_method("get_total_progress"):
-		return
-	
-	var total: float = _cleanable.get_total_progress()
+	var total: float = GameManager.get_total_progress()
 	var pct_val: int = 100 if total >= 0.99 else int(total * 100.0)
 	
 	if _overall_label:
@@ -314,7 +351,7 @@ func _update_progress() -> void:
 func _create_button(text: String, callback: Callable, bg_color: Color) -> Button:
 	var btn := Button.new()
 	btn.text = text
-	btn.custom_minimum_size = Vector2(120, 40)
+	btn.custom_minimum_size = Vector2(102, 40)
 	btn.add_theme_font_size_override("font_size", 14)
 	btn.pressed.connect(callback)
 	
@@ -363,5 +400,15 @@ func _on_restart() -> void:
 	GameManager.restart_job()
 
 
+func _on_finish() -> void:
+	GameManager.complete_job()
+
+
+func _on_levels() -> void:
+	_close()
+	GameManager.leave_job(Levels.MENU)
+
+
 func _on_quit() -> void:
+	GameSettings.save_settings()
 	get_tree().quit()

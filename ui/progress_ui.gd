@@ -19,7 +19,6 @@ var _is_job_finished: bool = false
 var _current_zone_name: String = ""
 
 var _sprayer: Node3D
-var _cleanable: Node3D
 
 const OUTER_RADIUS: float = 52.0
 const OUTER_THICKNESS: float = 5.0
@@ -38,7 +37,6 @@ const WIDGET_SIZE: float = 130.0
 func _ready() -> void:
 	_setup_ui()
 	_find_sprayer()
-	_find_cleanable()
 	GameManager.job_completed.connect(_on_job_completed)
 	
 
@@ -134,18 +132,6 @@ func _find_sprayer() -> void:
 		_sprayer.target_lost.connect(_on_target_lost)
 
 
-func _find_cleanable() -> void:
-	await get_tree().process_frame
-	if not is_inside_tree():
-		return
-	await get_tree().process_frame
-	if not is_inside_tree():
-		return
-	var cleanables: Array[Node] = get_tree().get_nodes_in_group("cleanable")
-	if cleanables.size() > 0:
-		_cleanable = cleanables[0] as Node3D
-
-
 func _find_node_with_signal(node: Node, signal_name: String) -> Node:
 	if node.has_signal(signal_name):
 		return node
@@ -175,8 +161,7 @@ func _process(delta: float) -> void:
 	if _is_job_finished:
 		return
 	
-	if _cleanable and _cleanable.has_method("get_total_progress"):
-		_overall_progress = _cleanable.get_total_progress()
+	_overall_progress = GameManager.get_total_progress()
 	
 	_display_overall = lerp(_display_overall, _overall_progress, delta * 10.0)
 	if abs(_display_overall - _overall_progress) < 0.003:
@@ -201,7 +186,7 @@ func _process(delta: float) -> void:
 			_center_label.add_theme_color_override("font_color", LABEL_DIM)
 			_center_percent.add_theme_color_override("font_color", LABEL_BRIGHT)
 	else:
-		var scanning: bool = _cleanable != null and _cleanable.has_method("is_surface_ready") and not _cleanable.is_surface_ready()
+		var scanning: bool = not GameManager.is_surface_ready()
 		_center_label.text = "SCANNING" if scanning else "OVERALL"
 		var overall_pct: int = int(_display_overall * 100.0)
 		if _display_overall >= 0.99:

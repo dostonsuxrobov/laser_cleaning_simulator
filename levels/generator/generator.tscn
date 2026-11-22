@@ -1,0 +1,457 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://player/player.tscn" id="player"]
+[ext_resource type="PackedScene" path="res://ui/crosshair.tscn" id="crosshair"]
+[ext_resource type="Script" path="res://ui/progress_ui.gd" id="progress_ui"]
+[ext_resource type="Script" path="res://game_flow.gd" id="game_flow"]
+[ext_resource type="Script" path="res://cleanable/cleanable_mesh.gd" id="cleanable"]
+[ext_resource type="Script" path="res://levels/gearworks/machine.gd" id="machine"]
+[ext_resource type="Script" path="res://world/trimesh_body.gd" id="trimesh_body"]
+[ext_resource type="Shader" path="res://cleanable/dirt.gdshader" id="dirt_shader"]
+[ext_resource type="ArrayMesh" path="res://cleanable/generator/generator.obj" id="generator_mesh"]
+[ext_resource type="Texture2D" path="res://cleanable/generator/generator_zone.png" id="generator_zone"]
+[ext_resource type="Texture2D" path="res://cleanable/generator/generator_clean.png" id="generator_clean"]
+[ext_resource type="Texture2D" path="res://cleanable/generator/generator_orm.png" id="generator_orm"]
+[ext_resource type="Texture2D" path="res://cleanable/generator/generator_rust.png" id="generator_rust"]
+[ext_resource type="Texture2D" path="res://cleanable/generator/generator_rust_normal.png" id="generator_rust_normal"]
+[ext_resource type="ArrayMesh" path="res://cleanable/generator/flywheel.obj" id="flywheel_mesh"]
+[ext_resource type="Texture2D" path="res://cleanable/generator/flywheel_zone.png" id="flywheel_zone"]
+[ext_resource type="Texture2D" path="res://cleanable/generator/flywheel_clean.png" id="flywheel_clean"]
+[ext_resource type="Texture2D" path="res://cleanable/generator/flywheel_orm.png" id="flywheel_orm"]
+[ext_resource type="Texture2D" path="res://cleanable/generator/flywheel_rust.png" id="flywheel_rust"]
+[ext_resource type="Texture2D" path="res://cleanable/generator/flywheel_rust_normal.png" id="flywheel_rust_normal"]
+[ext_resource type="ArrayMesh" path="res://world/generator/room_floor.obj" id="room_floor"]
+[ext_resource type="ArrayMesh" path="res://world/generator/room_wall.obj" id="room_wall"]
+[ext_resource type="ArrayMesh" path="res://world/generator/room_ceiling.obj" id="room_ceiling"]
+[ext_resource type="ArrayMesh" path="res://world/generator/room_steel.obj" id="room_steel"]
+[ext_resource type="ArrayMesh" path="res://world/generator/room_wood.obj" id="room_wood"]
+[ext_resource type="ArrayMesh" path="res://world/generator/room_drum.obj" id="room_drum"]
+[ext_resource type="ArrayMesh" path="res://world/generator/room_door.obj" id="room_door"]
+[ext_resource type="ArrayMesh" path="res://world/generator/room_doorglass.obj" id="room_doorglass"]
+[ext_resource type="ArrayMesh" path="res://world/generator/room_lampface.obj" id="room_lampface"]
+[ext_resource type="Texture2D" path="res://cleanable/factory/factory_Polished_Concrete_New_baseColor.jpg" id="concrete_tex"]
+[ext_resource type="Texture2D" path="res://cleanable/factory/factory_Brick_Antique_01_baseColor.jpg" id="brick_tex"]
+
+[sub_resource type="Environment" id="environment"]
+background_mode = 1
+background_color = Color(0.01, 0.012, 0.015, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.55, 0.62, 0.75, 1)
+ambient_light_energy = 0.1
+reflected_light_source = 1
+tonemap_mode = 2
+ssao_enabled = true
+glow_enabled = true
+glow_intensity = 0.6
+glow_bloom = 0.05
+volumetric_fog_enabled = true
+volumetric_fog_density = 0.006
+volumetric_fog_albedo = Color(1, 0.93, 0.82, 1)
+volumetric_fog_length = 20.0
+volumetric_fog_ambient_inject = 0.0
+
+[sub_resource type="StandardMaterial3D" id="mat_wall"]
+albedo_color = Color(0.7, 0.62, 0.56, 1)
+albedo_texture = ExtResource("brick_tex")
+roughness = 0.92
+uv1_scale = Vector3(0.3, 0.3, 0.3)
+uv1_triplanar = true
+uv1_world_triplanar = true
+
+[sub_resource type="StandardMaterial3D" id="mat_floor"]
+albedo_color = Color(0.62, 0.61, 0.6, 1)
+albedo_texture = ExtResource("concrete_tex")
+roughness = 0.82
+uv1_scale = Vector3(0.22, 0.22, 0.22)
+uv1_triplanar = true
+uv1_world_triplanar = true
+
+[sub_resource type="StandardMaterial3D" id="mat_ceiling"]
+albedo_color = Color(0.13, 0.12, 0.11, 1)
+roughness = 0.95
+
+[sub_resource type="StandardMaterial3D" id="mat_steel"]
+albedo_color = Color(0.13, 0.145, 0.155, 1)
+metallic = 0.5
+roughness = 0.58
+
+[sub_resource type="StandardMaterial3D" id="mat_wood"]
+albedo_color = Color(0.42, 0.29, 0.17, 1)
+roughness = 0.82
+
+[sub_resource type="StandardMaterial3D" id="mat_drum"]
+albedo_color = Color(0.09, 0.2, 0.36, 1)
+metallic = 0.3
+roughness = 0.5
+
+[sub_resource type="StandardMaterial3D" id="mat_door"]
+albedo_color = Color(0.3, 0.11, 0.09, 1)
+roughness = 0.7
+
+[sub_resource type="StandardMaterial3D" id="mat_lampface"]
+albedo_color = Color(1, 0.96, 0.88, 1)
+emission_enabled = true
+emission = Color(1, 0.94, 0.82, 1)
+emission_energy_multiplier = 4.0
+
+[sub_resource type="BoxShape3D" id="floor_shape"]
+size = Vector3(9.2, 1, 7.2)
+
+[sub_resource type="SphereMesh" id="lamp_mesh"]
+radius = 0.05
+height = 0.1
+radial_segments = 16
+rings = 8
+
+[sub_resource type="SphereMesh" id="bulb_mesh"]
+radius = 0.06
+height = 0.12
+radial_segments = 16
+rings = 8
+
+[sub_resource type="ShaderMaterial" id="mat_generator"]
+render_priority = 0
+shader = ExtResource("dirt_shader")
+shader_parameter/rust_albedo = ExtResource("generator_rust")
+shader_parameter/rust_normal = ExtResource("generator_rust_normal")
+shader_parameter/rust_roughness = 0.92
+shader_parameter/metal_albedo = ExtResource("generator_clean")
+shader_parameter/metal_roughness = 0.75
+shader_parameter/metal_tint = Color(0.52, 0.44, 0.38, 1)
+shader_parameter/metal_stain = 0.85
+shader_parameter/chrome_albedo = ExtResource("generator_clean")
+shader_parameter/chrome_use_orm = true
+shader_parameter/chrome_orm = ExtResource("generator_orm")
+
+[sub_resource type="ShaderMaterial" id="mat_flywheel"]
+render_priority = 0
+shader = ExtResource("dirt_shader")
+shader_parameter/rust_albedo = ExtResource("flywheel_rust")
+shader_parameter/rust_normal = ExtResource("flywheel_rust_normal")
+shader_parameter/rust_roughness = 0.92
+shader_parameter/metal_albedo = ExtResource("flywheel_clean")
+shader_parameter/metal_roughness = 0.75
+shader_parameter/metal_tint = Color(0.52, 0.44, 0.38, 1)
+shader_parameter/metal_stain = 0.85
+shader_parameter/chrome_albedo = ExtResource("flywheel_clean")
+shader_parameter/chrome_use_orm = true
+shader_parameter/chrome_orm = ExtResource("flywheel_orm")
+
+[node name="Generator" type="Node3D"]
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("environment")
+
+[node name="WorkLamp1" type="SpotLight3D" parent="."]
+transform = Transform3D(0.7385, 0.2682, -0.6187, 0, 0.9175, 0.3977, 0.6743, -0.2937, 0.6776, -2.2381, 1.9102, 2.2322)
+light_color = Color(1, 0.95, 0.86, 1)
+light_energy = 5.5
+light_volumetric_fog_energy = 2.5
+shadow_enabled = true
+spot_range = 9.0
+spot_attenuation = 0.7
+spot_angle = 44.0
+spot_angle_attenuation = 0.8
+
+[node name="WorkLamp2" type="SpotLight3D" parent="."]
+transform = Transform3D(-0.771, -0.2626, 0.5802, 0, 0.9111, 0.4123, -0.6369, 0.3178, -0.7024, 2.142, 1.9088, -2.2298)
+light_color = Color(1, 0.95, 0.86, 1)
+light_energy = 4
+light_volumetric_fog_energy = 1.5
+shadow_enabled = true
+spot_range = 9.0
+spot_attenuation = 0.7
+spot_angle = 44.0
+spot_angle_attenuation = 0.8
+
+[node name="Floor" type="MeshInstance3D" parent="."]
+mesh = ExtResource("room_floor")
+material_override = SubResource("mat_floor")
+
+[node name="FloorBody" type="StaticBody3D" parent="."]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="FloorBody"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.5, 0)
+shape = SubResource("floor_shape")
+
+[node name="LampFaces" type="MeshInstance3D" parent="."]
+mesh = ExtResource("room_lampface")
+material_override = SubResource("mat_lampface")
+cast_shadow = 0
+
+[node name="DoorGlass" type="MeshInstance3D" parent="."]
+mesh = ExtResource("room_doorglass")
+cast_shadow = 0
+
+[node name="Room" type="StaticBody3D" parent="."]
+script = ExtResource("trimesh_body")
+
+[node name="Wall" type="MeshInstance3D" parent="Room"]
+mesh = ExtResource("room_wall")
+material_override = SubResource("mat_wall")
+
+[node name="Ceiling" type="MeshInstance3D" parent="Room"]
+mesh = ExtResource("room_ceiling")
+material_override = SubResource("mat_ceiling")
+
+[node name="Steel" type="MeshInstance3D" parent="Room"]
+mesh = ExtResource("room_steel")
+material_override = SubResource("mat_steel")
+
+[node name="Wood" type="MeshInstance3D" parent="Room"]
+mesh = ExtResource("room_wood")
+material_override = SubResource("mat_wood")
+
+[node name="Drum" type="MeshInstance3D" parent="Room"]
+mesh = ExtResource("room_drum")
+material_override = SubResource("mat_drum")
+
+[node name="Door" type="MeshInstance3D" parent="Room"]
+mesh = ExtResource("room_door")
+material_override = SubResource("mat_door")
+
+[node name="Machine" type="Node3D" parent="."]
+script = ExtResource("machine")
+part_paths = Array[NodePath]([NodePath("Generator"), NodePath("Flywheel")])
+big_gear_path = NodePath("Flywheel")
+run_rpm = 150.0
+spin_up_time = 3.5
+zone_lamp_paths = Array[NodePath]([NodePath("../ZoneLamps/Lamp1"), NodePath("../ZoneLamps/Lamp2"), NodePath("../ZoneLamps/Lamp3"), NodePath("../ZoneLamps/Lamp4"), NodePath("../ZoneLamps/Lamp5"), NodePath("../ZoneLamps/Lamp6"), NodePath("../ZoneLamps/Lamp7"), NodePath("../ZoneLamps/Lamp8"), NodePath("../ZoneLamps/Lamp9"), NodePath("../ZoneLamps/Lamp10"), NodePath("../ZoneLamps/Lamp11"), NodePath("../ZoneLamps/Lamp12")])
+room_light_paths = Array[NodePath]([NodePath("../Lamps/Light1"), NodePath("../Lamps/Light2"), NodePath("../Lamps/Light3"), NodePath("../Lamps/Light4"), NodePath("../Lamps/Light5"), NodePath("../Lamps/Light6"), NodePath("../Lamps/DoorLight")])
+room_bulb_paths = Array[NodePath]([NodePath("../Lamps/Bulb1"), NodePath("../Lamps/Bulb2"), NodePath("../Lamps/Bulb3"), NodePath("../Lamps/Bulb4"), NodePath("../Lamps/Bulb5"), NodePath("../Lamps/Bulb6"), NodePath("../DoorGlass")])
+light_stagger = 0.55
+room_light_energy = 1.3
+steam_points = PackedVector3Array(-1.22, 1, -0.47)
+sound_origin = Vector3(0, 0.6, 0)
+
+[node name="Generator" type="StaticBody3D" parent="Machine"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -0)
+script = ExtResource("cleanable")
+part_label = "Generator"
+zone_map = ExtResource("generator_zone")
+zone_names = {
+Color(1, 0, 0, 1): "Control Box",
+Color(0, 1, 0, 1): "Fuel Tank",
+Color(0, 0, 1, 1): "Cylinder Head",
+Color(1, 1, 0, 1): "Engine Front",
+Color(0, 1, 1, 1): "Engine Back",
+Color(1, 0, 1, 1): "Alternator Front",
+Color(1, 0.5, 0, 1): "Alternator Back",
+Color(0.5, 0, 1, 1): "End Cap",
+Color(0, 1, 0.5, 1): "Skid Front Rail",
+Color(1, 0, 0.5, 1): "Skid Back Rail",
+Color(0.5, 1, 0, 1): "Exhaust"
+}
+laser_power = 3.0
+rust_complete_threshold = 0.95
+metal_complete_threshold = 0.95
+
+[node name="Mesh" type="MeshInstance3D" parent="Machine/Generator"]
+mesh = ExtResource("generator_mesh")
+surface_material_override/0 = SubResource("mat_generator")
+
+[node name="Flywheel" type="StaticBody3D" parent="Machine"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.26, 0.56, -0)
+script = ExtResource("cleanable")
+part_label = "Flywheel"
+zone_map = ExtResource("flywheel_zone")
+zone_names = {
+Color(1, 0, 0, 1): "Flywheel"
+}
+laser_power = 3.0
+rust_complete_threshold = 0.95
+metal_complete_threshold = 0.95
+
+[node name="Mesh" type="MeshInstance3D" parent="Machine/Flywheel"]
+mesh = ExtResource("flywheel_mesh")
+surface_material_override/0 = SubResource("mat_flywheel")
+
+[node name="ZoneLamps" type="Node3D" parent="."]
+
+[node name="Title" type="Label3D" parent="ZoneLamps"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.6, 2.5, -3.488)
+pixel_size = 0.0013
+modulate = Color(0.95, 0.85, 0.6, 1)
+text = "POWER"
+font_size = 130
+outline_size = 12
+
+[node name="Lamp1" type="MeshInstance3D" parent="ZoneLamps"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.48, 2.2, -3.415)
+mesh = SubResource("lamp_mesh")
+cast_shadow = 0
+
+[node name="Lamp2" type="MeshInstance3D" parent="ZoneLamps"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.32, 2.2, -3.415)
+mesh = SubResource("lamp_mesh")
+cast_shadow = 0
+
+[node name="Lamp3" type="MeshInstance3D" parent="ZoneLamps"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.16, 2.2, -3.415)
+mesh = SubResource("lamp_mesh")
+cast_shadow = 0
+
+[node name="Lamp4" type="MeshInstance3D" parent="ZoneLamps"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1, 2.2, -3.415)
+mesh = SubResource("lamp_mesh")
+cast_shadow = 0
+
+[node name="Lamp5" type="MeshInstance3D" parent="ZoneLamps"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.84, 2.2, -3.415)
+mesh = SubResource("lamp_mesh")
+cast_shadow = 0
+
+[node name="Lamp6" type="MeshInstance3D" parent="ZoneLamps"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.68, 2.2, -3.415)
+mesh = SubResource("lamp_mesh")
+cast_shadow = 0
+
+[node name="Lamp7" type="MeshInstance3D" parent="ZoneLamps"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.52, 2.2, -3.415)
+mesh = SubResource("lamp_mesh")
+cast_shadow = 0
+
+[node name="Lamp8" type="MeshInstance3D" parent="ZoneLamps"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.36, 2.2, -3.415)
+mesh = SubResource("lamp_mesh")
+cast_shadow = 0
+
+[node name="Lamp9" type="MeshInstance3D" parent="ZoneLamps"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.2, 2.2, -3.415)
+mesh = SubResource("lamp_mesh")
+cast_shadow = 0
+
+[node name="Lamp10" type="MeshInstance3D" parent="ZoneLamps"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.04, 2.2, -3.415)
+mesh = SubResource("lamp_mesh")
+cast_shadow = 0
+
+[node name="Lamp11" type="MeshInstance3D" parent="ZoneLamps"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.12, 2.2, -3.415)
+mesh = SubResource("lamp_mesh")
+cast_shadow = 0
+
+[node name="Lamp12" type="MeshInstance3D" parent="ZoneLamps"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.28, 2.2, -3.415)
+mesh = SubResource("lamp_mesh")
+cast_shadow = 0
+
+[node name="Lamps" type="Node3D" parent="."]
+
+[node name="Bulb1" type="MeshInstance3D" parent="Lamps"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3, 2.78, 1.5)
+mesh = SubResource("bulb_mesh")
+cast_shadow = 0
+
+[node name="Light1" type="OmniLight3D" parent="Lamps"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3, 2.66, 1.5)
+light_color = Color(1, 0.8, 0.55, 1)
+light_energy = 0.0
+light_volumetric_fog_energy = 0.2
+omni_range = 6.5
+
+[node name="Bulb2" type="MeshInstance3D" parent="Lamps"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.78, 1.5)
+mesh = SubResource("bulb_mesh")
+cast_shadow = 0
+
+[node name="Light2" type="OmniLight3D" parent="Lamps"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.66, 1.5)
+light_color = Color(1, 0.8, 0.55, 1)
+light_energy = 0.0
+light_volumetric_fog_energy = 0.2
+shadow_enabled = true
+omni_range = 6.5
+
+[node name="Bulb3" type="MeshInstance3D" parent="Lamps"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3, 2.78, 1.5)
+mesh = SubResource("bulb_mesh")
+cast_shadow = 0
+
+[node name="Light3" type="OmniLight3D" parent="Lamps"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3, 2.66, 1.5)
+light_color = Color(1, 0.8, 0.55, 1)
+light_energy = 0.0
+light_volumetric_fog_energy = 0.2
+omni_range = 6.5
+
+[node name="Bulb4" type="MeshInstance3D" parent="Lamps"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3, 2.78, -1.5)
+mesh = SubResource("bulb_mesh")
+cast_shadow = 0
+
+[node name="Light4" type="OmniLight3D" parent="Lamps"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3, 2.66, -1.5)
+light_color = Color(1, 0.8, 0.55, 1)
+light_energy = 0.0
+light_volumetric_fog_energy = 0.2
+omni_range = 6.5
+
+[node name="Bulb5" type="MeshInstance3D" parent="Lamps"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.78, -1.5)
+mesh = SubResource("bulb_mesh")
+cast_shadow = 0
+
+[node name="Light5" type="OmniLight3D" parent="Lamps"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.66, -1.5)
+light_color = Color(1, 0.8, 0.55, 1)
+light_energy = 0.0
+light_volumetric_fog_energy = 0.2
+omni_range = 6.5
+
+[node name="Bulb6" type="MeshInstance3D" parent="Lamps"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3, 2.78, -1.5)
+mesh = SubResource("bulb_mesh")
+cast_shadow = 0
+
+[node name="Light6" type="OmniLight3D" parent="Lamps"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3, 2.66, -1.5)
+light_color = Color(1, 0.8, 0.55, 1)
+light_energy = 0.0
+light_volumetric_fog_energy = 0.2
+omni_range = 6.5
+
+[node name="DoorLight" type="OmniLight3D" parent="Lamps"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.6, 1.52, -2.926)
+light_color = Color(1, 0.72, 0.4, 1)
+light_energy = 0.0
+light_volumetric_fog_energy = 0.4
+omni_range = 4.0
+
+[node name="DoorSign" type="Label3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.6, 2.42, -3.445)
+pixel_size = 0.0007
+modulate = Color(0.95, 0.85, 0.6, 1)
+text = "GEARWORKS"
+font_size = 170
+outline_size = 14
+
+[node name="Player" parent="." instance=ExtResource("player")]
+transform = Transform3D(0.9424, 0, 0.3345, 0, 1, 0, -0.3345, 0, 0.9424, 1.55, 1, 2.3)
+start_pitch_degrees = -13.0
+
+[node name="Crosshair" parent="." instance=ExtResource("crosshair")]
+
+[node name="ProgressUI" type="CanvasLayer" parent="."]
+script = ExtResource("progress_ui")
+
+[node name="GameFlow" type="Node" parent="."]
+script = ExtResource("game_flow")
+job_name = "Generator"
+finale_time = 7.0
+replay_focus_path = NodePath("../ReplayFocus")
+
+[node name="ReplayFocus" type="Marker3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.6, 0)
+
+[node name="front_left" type="Marker3D" parent="." groups=["replay_camera_point"]]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.6, 2, 2.6)
+
+[node name="front_right" type="Marker3D" parent="." groups=["replay_camera_point"]]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.6, 2, 2.6)
+
+[node name="back_left" type="Marker3D" parent="." groups=["replay_camera_point"]]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.6, 2, -2.4)
+
+[node name="back_right" type="Marker3D" parent="." groups=["replay_camera_point"]]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.6, 2, -2.4)

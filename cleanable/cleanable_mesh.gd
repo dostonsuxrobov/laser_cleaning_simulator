@@ -2,6 +2,7 @@ extends StaticBody3D
 ## Cleanable Mesh - laser-beam GPU painting with zone-based completion.
 ## Supports both simple meshes (direct child) and armature models (multiple meshes).
 ## Job: own the dirt mask, track zones, trigger victory when all zones are clean.
+## A level may hold several cleanables; GameManager ends the job when all are done.
 ##
 ## How cleaning works:
 ##  1. At load, a worker thread rasterizes every face into UV space, producing a
@@ -25,6 +26,10 @@ signal surface_ready
 # =============================================================================
 # EXPORTS
 # =============================================================================
+
+@export_group("Part")
+## Name of this part in menus when a job has several ("Big Gear").
+@export var part_label: String = ""
 
 @export_group("Mesh")
 @export var surface_index: int = 0
@@ -64,9 +69,6 @@ signal surface_ready
 @export var vision_rust_color: Color = Color(1.0, 0.5, 0.12)
 @export var vision_base_color: Color = Color(0.35, 0.65, 1.0)
 @export_range(0.0, 1.0, 0.01) var vision_dirt_opacity: float = 0.9
-## The see-through shell the object turns into.
-@export var vision_ghost_color: Color = Color(0.75, 0.86, 1.0)
-@export_range(0.0, 1.0, 0.01) var vision_ghost_opacity: float = 0.1
 ## How fast and how much the highlight breathes.
 @export_range(0.0, 10.0, 0.1) var vision_pulse_speed: float = 2.5
 @export_range(0.0, 0.5, 0.01) var vision_pulse_amount: float = 0.18
@@ -89,6 +91,8 @@ const FACE_TIE_EPS: float = 0.003
 const STRETCH_LIMIT: float = 6.0
 const STRETCH_ANISOTROPY: float = 6.0
 const DIRT_EPSILON: float = 0.04
+# Opacity of the aiming ring when the part is out of the laser's range.
+const AIM_FAINTEST: float = 0.22
 const XRAY_SHADER: Shader = preload("res://cleanable/dirt_xray.gdshader")
 
 enum Measure { IDLE, WAIT_PAINT, WAIT_READBACK }
@@ -150,6 +154,7 @@ var _mesh_face_ranges: Array[Vector2i] = []   # per mesh instance: (first face, 
 var _shape_face_offsets: Dictionary = {}      # physics shape index -> first face, or -1
 var _face_grid: Dictionary = {}
 var _grid_cell_size: float = 1.0
+var _surface_area: float = 0.0  # world units squared
 
 # =============================================================================
 # LIFECYCLE
@@ -157,12 +162,13 @@ var _grid_cell_size: float = 1.0
 
 func _ready() -> void:
 	add_to_group("cleanable")
-	_validate_collision_shapes()
 
 	_mesh_instances = _find_all_mesh_instances()
 	if _mesh_instances.is_empty():
 		push_warning("No MeshInstance3D found in subtree")
 		return
+	_ensure_collision_shapes()
+	_validate_collision_shapes()
 
 	@warning_ignore("integer_division")
 	var ratio: int = maxi(paint_size / texture_size, 1)
@@ -211,6 +217,21 @@ func _process(delta: float) -> void:
 ## True once the surface bake is done and clean_at() has an effect.
 func is_surface_ready() -> bool:
 	return _bake_ready
+
+
+## True once every zone is done.
+func is_clean() -> bool:
+	return _victory_triggered
+
+
+## Surface area in square metres. Weighs this part in the job's progress.
+func get_surface_area() -> float:
+	return _surface_area
+
+
+## Name of this part for menus.
+func get_part_label() -> String:
+	return part_label if part_label != "" else String(name).capitalize()
 
 
 ## Burn dirt away inside the laser beam. Called every physics frame by the
@@ -267,14 +288,17 @@ func end_stroke() -> void:
 
 
 ## Show the aiming ring: the outline of what clean_at() with the same
-## arguments would clean. `firing` adds the hot glow under the beam.
-func set_aim(world_pos: Vector3, beam_dir: Vector3, brush_radius: float, depth_front: float, depth_back: float, firing: bool) -> void:
+## arguments would clean. `firing` adds the hot glow under the beam. `power`
+## (0..1) is how much of the laser's strength arrives at this distance: the
+## ring and the glow fade with it, so the player sees when they stand too far.
+func set_aim(world_pos: Vector3, beam_dir: Vector3, brush_radius: float, depth_front: float, depth_back: float, firing: bool, power: float = 1.0) -> void:
 	if _victory_triggered:
 		return  # nothing left to aim at
 	_aim_shown = true
+	power = clampf(power, 0.0, 1.0)
 	for mat: ShaderMaterial in _aim_materials:
-		mat.set_shader_parameter("aim_visible", 1.0)
-		mat.set_shader_parameter("aim_firing", 1.0 if firing else 0.0)
+		mat.set_shader_parameter("aim_visible", lerpf(AIM_FAINTEST, 1.0, power))
+		mat.set_shader_parameter("aim_firing", power if firing else 0.0)
 		mat.set_shader_parameter("aim_point", world_pos)
 		mat.set_shader_parameter("aim_dir", beam_dir)
 		mat.set_shader_parameter("aim_radius", brush_radius)
@@ -395,6 +419,26 @@ func set_dirt_image(img: Image) -> void:
 # =============================================================================
 # SETUP — runs once in _ready
 # =============================================================================
+
+## A cleanable without collision shapes gets one triangle-mesh shape per mesh,
+## face for face, so raycasts can be mapped straight back to the surface.
+func _ensure_collision_shapes() -> void:
+	for child: Node in get_children():
+		if child is CollisionShape3D:
+			return
+	var inv: Transform3D = global_transform.affine_inverse()
+	for mesh_instance: MeshInstance3D in _mesh_instances:
+		if not mesh_instance.mesh:
+			continue
+		var shape: ConcavePolygonShape3D = mesh_instance.mesh.create_trimesh_shape()
+		if not shape:
+			continue
+		var node := CollisionShape3D.new()
+		node.name = String(mesh_instance.name) + "_CollisionShape3D"
+		node.shape = shape
+		add_child(node)
+		node.transform = inv * mesh_instance.global_transform
+
 
 func _validate_collision_shapes() -> void:
 	for child: Node in get_children():
@@ -550,6 +594,14 @@ func _setup_mesh_data() -> void:
 
 	if _face_verts.is_empty():
 		return
+
+	var area: float = 0.0
+	@warning_ignore("integer_division")
+	for face: int in range(_face_verts.size() / 3):
+		var fb: int = face * 3
+		area += (_face_verts[fb + 1] - _face_verts[fb]).cross(_face_verts[fb + 2] - _face_verts[fb]).length() * 0.5
+	var world_scale: float = _average_scale()
+	_surface_area = area * world_scale * world_scale
 
 	# Auto-size grid cells based on mesh extents
 	var extent: Vector3 = mesh_max - mesh_min
@@ -846,30 +898,38 @@ func _setup_materials() -> void:
 			vision.set_shader_parameter("rust_color", vision_rust_color)
 			vision.set_shader_parameter("base_color", vision_base_color)
 			vision.set_shader_parameter("dirt_opacity", vision_dirt_opacity)
-			vision.set_shader_parameter("ghost_color", vision_ghost_color)
-			vision.set_shader_parameter("ghost_opacity", vision_ghost_opacity)
 			vision.set_shader_parameter("pulse_speed", vision_pulse_speed)
 			vision.set_shader_parameter("pulse_amount", vision_pulse_amount)
 			vision_materials[mat] = vision
 			_aim_materials.append(vision)
 
 		if mat:
-			# Stand-in that only casts the shadow, shown while dirt vision is on
+			# Stand-in shown while dirt vision is on: the part as it normally
+			# looks. The game camera does not draw it (DirtVision.REPLAY_ONLY_LAYER),
+			# so the player sees only its shadow; the timelapse camera does, so
+			# the replay never shows the dirt-vision look.
 			var shadow := MeshInstance3D.new()
 			shadow.name = "DirtVisionShadow"
 			shadow.mesh = mesh_instance.mesh
-			shadow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
-			var shadow_material := StandardMaterial3D.new()
-			shadow_material.cull_mode = BaseMaterial3D.CULL_DISABLED
-			shadow.material_override = shadow_material
+			shadow.skin = mesh_instance.skin
+			shadow.material_override = mesh_instance.material_override
+			if mesh_instance.mesh:
+				for surface: int in range(mesh_instance.mesh.get_surface_count()):
+					shadow.set_surface_override_material(surface, mesh_instance.get_surface_override_material(surface))
+			shadow.layers = DirtVision.REPLAY_ONLY_LAYER
 			shadow.visible = false
 			mesh_instance.add_child(shadow)
+			if mesh_instance.skeleton != NodePath():
+				var skeleton: Node = mesh_instance.get_node_or_null(mesh_instance.skeleton)
+				if skeleton:
+					shadow.skeleton = shadow.get_path_to(skeleton)
 
 			_vision_slots.append({
 				"instance": mesh_instance,
 				"override": mesh_instance.get_surface_override_material(surface_index),
 				"vision": vision_materials[mat],
 				"shadow": shadow,
+				"layers": mesh_instance.layers,
 			})
 
 # =============================================================================
@@ -1252,22 +1312,23 @@ func _check_object_completed() -> void:
 		return
 	_victory_triggered = true
 	clear_aim()
-	# In dirt vision a fully clean object is invisible - show it for the finale.
-	if has_node("/root/DirtVision"):
-		get_node("/root/DirtVision").set_enabled(false)
+	# In dirt vision a fully clean object is invisible - from now on it is
+	# shown as it is, whatever the dirt vision state.
+	_on_dirt_vision_changed(false)
 
 	object_completed.emit()
+	GameManager.part_clean(self)
 	_play_victory_animation()
 
 # =============================================================================
-# VICTORY — plays dance animation, then tells GameManager we're done
+# VICTORY — plays the victory animation, then tells GameManager this part is done
 # =============================================================================
 
 func _play_victory_animation() -> void:
 	var anim_player: AnimationPlayer = _find_animation_player()
 
 	if not anim_player or not anim_player.has_animation(victory_animation_name):
-		GameManager.complete_job()
+		GameManager.part_finished(self)
 		return
 
 	anim_player.animation_finished.connect(_on_victory_animation_finished, CONNECT_ONE_SHOT)
@@ -1275,7 +1336,7 @@ func _play_victory_animation() -> void:
 
 
 func _on_victory_animation_finished(_anim_name: String) -> void:
-	GameManager.complete_job()
+	GameManager.part_finished(self)
 
 # =============================================================================
 # FLASH — white pulse that fades after zone completion (shader-driven)
@@ -1561,12 +1622,15 @@ func _hex_to_color(hex: String) -> Color:
 ## Dirt vision on: every mesh swaps to its see-through material, where the
 ## remaining dirt glows (also through the model). Off: back to normal.
 func _on_dirt_vision_changed(enabled: bool) -> void:
+	if _victory_triggered:
+		enabled = false  # a clean part has nothing to show
 	_vision_on = enabled
 	for slot: Dictionary in _vision_slots:
 		var mesh_instance: MeshInstance3D = slot["instance"]
 		if not is_instance_valid(mesh_instance):
 			continue
 		mesh_instance.set_surface_override_material(surface_index, slot["vision"] if enabled else slot["override"])
+		mesh_instance.layers = DirtVision.GAME_ONLY_LAYER if enabled else int(slot["layers"])
 		(slot["shadow"] as MeshInstance3D).visible = enabled
 
 
