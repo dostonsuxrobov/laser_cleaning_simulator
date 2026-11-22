@@ -438,7 +438,7 @@ script = ExtResource("progress_ui")
 [node name="GameFlow" type="Node" parent="."]
 script = ExtResource("game_flow")
 job_name = "Generator"
-finale_time = 7.0
+finale_time = 5.5
 replay_focus_path = NodePath("../ReplayFocus")
 
 [node name="ReplayFocus" type="Marker3D" parent="."]
